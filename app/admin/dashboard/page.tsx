@@ -157,9 +157,40 @@ export default function AdminDashboardPage() {
                     Manage and view all customer accounts
                   </p>
                 </div>
-                <button className="bg-primary text-primary-foreground px-6 py-2 rounded hover:bg-primary/90 transition font-medium">
-                  Add User
-                </button>
+                <button
+  onClick={async () => {
+    const name = prompt('Enter Name')
+    if (!name) return
+
+    const email = prompt('Enter Email')
+    if (!email) return
+
+    try {
+      await fetch('http://localhost:5000/users', {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify({
+          name,
+          email,
+          joinDate: new Date().toISOString().split('T')[0],
+          orders: 0,
+          totalSpent: 0,
+          status: 'active',
+        }),
+      })
+
+      window.location.reload()
+    } catch (error) {
+      console.error(error)
+      alert('Failed to add user')
+    }
+  }}
+  className="bg-primary text-primary-foreground px-6 py-2 rounded hover:bg-primary/90 transition font-medium"
+>
+  Add User
+</button>
               </div>
 
               {/* Filters */}

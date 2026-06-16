@@ -1,10 +1,11 @@
 'use client'
 
-import { useState } from 'react'
-import { Trash2, Edit2, Mail, MapPin } from 'lucide-react'
+import { useState, useEffect } from 'react'
+import axios from 'axios'
+import { Trash2, Edit2, Mail } from 'lucide-react'
 
 interface User {
-  id: string
+  id: number
   name: string
   email: string
   joinDate: string
@@ -13,60 +14,59 @@ interface User {
   status: 'active' | 'inactive'
 }
 
-interface UserTableProps {
-  users?: User[]
+export function UserTable() {
+  const [users, setUsers] = useState<User[]>([])
+  const [selectedUsers, setSelectedUsers] = useState<number[]>([])
+
+  useEffect(() => {
+    fetchUsers()
+  }, [])
+
+  const fetchUsers = async () => {
+    try {
+      const response = await axios.get('http://localhost:5000/users')
+      setUsers(response.data)
+    } catch (error) {
+      console.error('Error fetching users:', error)
+    }
+  }
+  const deleteUser = async (id: number) => {
+  const confirmed = window.confirm(
+    'Are you sure you want to delete this user?'
+  )
+
+  if (!confirmed) return
+
+  try {
+    await axios.delete(`http://localhost:5000/users/${id}`)
+
+    fetchUsers()
+  } catch (error) {
+    console.error('Delete failed:', error)
+  }
 }
+const editUser = async (user: User) => {
+  const newName = prompt('Edit Name', user.name)
+  if (!newName) return
 
-const DEFAULT_USERS: User[] = [
-  {
-    id: '1',
-    name: 'Sarah Johnson',
-    email: 'sarah@example.com',
-    joinDate: '2024-01-15',
-    orders: 5,
-    totalSpent: 450.00,
-    status: 'active',
-  },
-  {
-    id: '2',
-    name: 'Emily Chen',
-    email: 'emily@example.com',
-    joinDate: '2024-02-20',
-    orders: 3,
-    totalSpent: 280.00,
-    status: 'active',
-  },
-  {
-    id: '3',
-    name: 'Jessica Martinez',
-    email: 'jessica@example.com',
-    joinDate: '2024-03-10',
-    orders: 8,
-    totalSpent: 720.50,
-    status: 'active',
-  },
-  {
-    id: '4',
-    name: 'Amanda Wilson',
-    email: 'amanda@example.com',
-    joinDate: '2024-01-25',
-    orders: 2,
-    totalSpent: 125.00,
-    status: 'inactive',
-  },
-  {
-    id: '5',
-    name: 'Rachel Brown',
-    email: 'rachel@example.com',
-    joinDate: '2024-04-05',
-    orders: 6,
-    totalSpent: 580.00,
-    status: 'active',
-  },
-]
+  const newEmail = prompt('Edit Email', user.email)
+  if (!newEmail) return
 
-export function UserTable({ users = DEFAULT_USERS }: UserTableProps) {
-  const [selectedUsers, setSelectedUsers] = useState<string[]>([])
+  try {
+    await axios.put(`http://localhost:5000/users/${user.id}`, {
+      name: newName,
+      email: newEmail,
+      joinDate: user.joinDate,
+      orders: user.orders,
+      totalSpent: user.totalSpent,
+      status: user.status,
+    })
+
+    fetchUsers()
+  } catch (error) {
+    console.error('Edit failed:', error)
+  }
+}
 
   const handleSelectAll = () => {
     if (selectedUsers.length === users.length) {
@@ -76,9 +76,11 @@ export function UserTable({ users = DEFAULT_USERS }: UserTableProps) {
     }
   }
 
-  const handleSelectUser = (id: string) => {
+  const handleSelectUser = (id: number) => {
     setSelectedUsers((prev) =>
-      prev.includes(id) ? prev.filter((uid) => uid !== id) : [...prev, id]
+      prev.includes(id)
+        ? prev.filter((uid) => uid !== id)
+        : [...prev, id]
     )
   }
 
@@ -99,34 +101,45 @@ export function UserTable({ users = DEFAULT_USERS }: UserTableProps) {
               <th className="px-6 py-4 text-left">
                 <input
                   type="checkbox"
-                  checked={selectedUsers.length === users.length && users.length > 0}
+                  checked={
+                    selectedUsers.length === users.length &&
+                    users.length > 0
+                  }
                   onChange={handleSelectAll}
                   className="w-4 h-4 rounded"
                 />
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Customer
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Email
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Join Date
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Orders
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Total Spent
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Status
               </th>
-              <th className="px-6 py-4 text-left text-sm font-serif font-normal text-foreground">
+
+              <th className="px-6 py-4 text-left text-sm font-serif font-normal">
                 Actions
               </th>
             </tr>
           </thead>
+
           <tbody>
             {users.map((user, index) => (
               <tr
@@ -143,24 +156,30 @@ export function UserTable({ users = DEFAULT_USERS }: UserTableProps) {
                     className="w-4 h-4 rounded"
                   />
                 </td>
+
                 <td className="px-6 py-4">
-                  <p className="font-medium text-foreground">{user.name}</p>
+                  <p className="font-medium">{user.name}</p>
                 </td>
+
                 <td className="px-6 py-4">
-                  <div className="flex items-center gap-2 text-muted-foreground text-sm">
+                  <div className="flex items-center gap-2 text-sm">
                     <Mail size={16} />
                     {user.email}
                   </div>
                 </td>
-                <td className="px-6 py-4 text-sm text-foreground">
+
+                <td className="px-6 py-4 text-sm">
                   {formatDate(user.joinDate)}
                 </td>
-                <td className="px-6 py-4 text-sm text-foreground text-center">
+
+                <td className="px-6 py-4 text-sm text-center">
                   {user.orders}
                 </td>
-                <td className="px-6 py-4 text-sm text-foreground font-medium">
+
+                <td className="px-6 py-4 text-sm font-medium">
                   ${user.totalSpent.toFixed(2)}
                 </td>
+
                 <td className="px-6 py-4">
                   <span
                     className={`px-3 py-1 rounded text-xs font-medium ${
@@ -172,14 +191,22 @@ export function UserTable({ users = DEFAULT_USERS }: UserTableProps) {
                     {user.status}
                   </span>
                 </td>
+
                 <td className="px-6 py-4">
                   <div className="flex items-center gap-2">
-                    <button className="p-2 hover:bg-secondary rounded transition">
-                      <Edit2 size={16} className="text-foreground" />
-                    </button>
-                    <button className="p-2 hover:bg-destructive/10 rounded transition">
-                      <Trash2 size={16} className="text-destructive" />
-                    </button>
+                    <button
+  onClick={() => editUser(user)}
+  className="p-2 hover:bg-secondary rounded transition"
+>
+  <Edit2 size={16} />
+</button>
+
+                    <button
+  onClick={() => deleteUser(user.id)}
+  className="p-2 hover:bg-destructive/10 rounded transition"
+>
+  <Trash2 size={16} />
+</button>
                   </div>
                 </td>
               </tr>
@@ -188,14 +215,17 @@ export function UserTable({ users = DEFAULT_USERS }: UserTableProps) {
         </table>
       </div>
 
-      {/* Table Footer */}
-      <div className="px-6 py-4 bg-secondary/10 border-t border-border flex items-center justify-between text-sm text-muted-foreground">
-        <p>{selectedUsers.length} of {users.length} selected</p>
+      <div className="px-6 py-4 bg-secondary/10 border-t border-border flex items-center justify-between text-sm">
+        <p>
+          {selectedUsers.length} of {users.length} selected
+        </p>
+
         <div className="flex items-center gap-2">
-          <button className="px-3 py-1 border border-border rounded hover:bg-secondary transition">
+          <button className="px-3 py-1 border border-border rounded">
             Previous
           </button>
-          <button className="px-3 py-1 border border-border rounded hover:bg-secondary transition">
+
+          <button className="px-3 py-1 border border-border rounded">
             Next
           </button>
         </div>
